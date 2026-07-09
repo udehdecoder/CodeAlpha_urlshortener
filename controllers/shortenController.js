@@ -4,9 +4,11 @@ const validUrl = require('valid-url');
 const { nanoid } = require('nanoid');
 
 exports.shorten = async(req, res) =>{
-    const longUrl = req.body
+
+    console.log(process.env.BASE_URL)
+    const {longUrl} = req.body
     const baseUrl = process.env.BASE_URL
-    if (validUrl.isUri(baseUrl)){
+    if (!validUrl.isUri(baseUrl)){
         return res.status(400).json({
             sucess: false, 
             error: " error: 'Internal Server configuration error (Invalid Base URL)"})
@@ -24,19 +26,19 @@ exports.shorten = async(req, res) =>{
             return res.status(200).json(url)
         }
         const urlId = nanoid(6);
-        const shortUrl = `${baseUrl}/ ${urlId}`
+        const shortUrl = `${baseUrl}/${urlId}`
 
-        url = new Url({
+        const newUrl = new urlModel({
             longUrl,
             shortUrl,
             urlId,
             date: new Date()
         })
-        await urlModel.save(url)
+        await newUrl.save()
         return res.status(200).json(
             {
                 sucess: true,
-                url
+                newUrl
             }
         )
 
@@ -51,20 +53,18 @@ exports.shorten = async(req, res) =>{
 
 }
 
-exports.getshortenUrl = async (req,res) =>{
+exports.getshortenUrl = async (req, res) =>{
     try{
         const {code} = req.params
-        const url = await urlModel.findOne({urlId: shortUrl})
-
-        if (!url){
-            
-            return res.status(404).json({
+        const url = await urlModel.findOne({urlId: code})
+        if (url){
+            return res.redirect(url.longUrl)
+        }
+           res.status(404).json({
                 sucess: false,
                 message: "NO URL registry found for this link variant"
             })
-        }
         //found! execute redirect
-        return res.redirect(url.longUrl)
     }
     catch(error){
         console.log(error)
